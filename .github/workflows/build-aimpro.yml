@@ -2,6 +2,9 @@ name: Build DAT
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
   build:
@@ -11,13 +14,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build DAT
+      - name: Convert CPP to DAT
         run: |
           mkdir -p output
-          zip -j output/data.dat data/*
+
+          find . -type f -name "*.cpp" \
+            -not -path "./.git/*" -print0 |
+          while IFS= read -r -d '' file; do
+            name=$(basename "$file" .cpp)
+            cp "$file" "output/$name.dat"
+          done
 
       - name: Upload DAT
         uses: actions/upload-artifact@v4
         with:
-          name: DAT-File
-          path: output/data.dat
+          name: DAT-Files
+          path: output/*.dat
