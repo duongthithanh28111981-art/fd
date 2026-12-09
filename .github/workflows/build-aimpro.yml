@@ -1,57 +1,23 @@
-name: Make DAT File
+name: Build DAT
 
 on:
   workflow_dispatch:
-    inputs:
-      so_name:
-        description: 'Tên file .so muốn chuyển (ví dụ: libAimMaxPro.so)'
-        required: true
-        default: 'libAimMaxPro.so'
 
 jobs:
-  build_and_make_dat:
+  build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout Code
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup NDK
-        uses: nttld/setup-ndk@v1
-        id: ndk
-        with:
-          ndk-version: r26b
-
-      - name: Build SO (Optional)
+      - name: Build DAT
         run: |
-          # Nếu Freddy chưa có file .so, đoạn này sẽ build từ file .cpp
-          # Nếu đã có file .so trong repo, có thể xóa bước này
-          CC="${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          if [ -f "AimMaxPro.cpp" ]; then
-            "$CC/aarch64-linux-android21-clang++" \
-              -O2 -fPIC -shared -static-libstdc++ \
-              -o "${{ github.event.inputs.so_name }}" "AimMaxPro.cpp" -ldl -llog
-          fi
+          mkdir -p output
+          zip -j output/data.dat data/*
 
-      - name: Encode to DAT
-        run: |
-          SO_FILE="${{ github.event.inputs.so_name }}"
-          DAT_FILE="${SO_FILE%.so}.dat"
-
-          if [ ! -f "$SO_FILE" ]; then
-            echo "[-] LỖI: Không tìm thấy file $SO_FILE"
-            exit 1
-          fi
-
-          echo "[+] Đang mã hóa $SO_FILE thành $DAT_FILE..."
-          # Mã hóa Base64 và lưu vào file .dat
-          base64 -w0 "$SO_FILE" > "$DAT_FILE"
-          
-          echo "[+] Kích thước file DAT:"
-          ls -lh "$DAT_FILE"
-
-      - name: Upload DAT File
+      - name: Upload DAT
         uses: actions/upload-artifact@v4
         with:
           name: DAT-File
-          path: "*.dat"
-          if-no-files-found: error
+          path: output/data.dat
